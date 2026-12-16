@@ -1,0 +1,16 @@
+# A probe records changes in service availability during a finished software test.
+project = "service-test"
+run_prefix = "build-"
+reviewer = "verifier"
+tag = "availability-review"
+source_tag = "probe-log"
+capacity = 1
+
+[events]
+started = 1
+stopped = -1
+retry = 0
+
+[conditions]
+ready = [1, 1]
+offline = [0, 0]

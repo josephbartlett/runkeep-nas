@@ -1,0 +1,21 @@
+# Fictional event vocabulary. Each row describes one phrase, in spoken order.
+project = "depot"
+run_prefix = "shift-"
+reviewer = "reviewer"
+schema = "depot/observation/1"
+
+[[events]]
+tag = "last-arrival"
+roles = ["gate", "dock"]
+patterns = [
+  ["last|final", "van|truck|delivery van", "arrive|arrived|pull in|come in|get in|enter|reach the depot"],
+  ["last|final", "arrival|delivery"],
+]
+
+[[events]]
+tag = "gate-closure"
+roles = ["gate"]
+patterns = [
+  ["gate|outer gate", "close|shut|locked"],
+  ["gate closure"],
+]

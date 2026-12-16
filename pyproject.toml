@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "runkeep-nas"
+version = "0.2.1"
+description = "Archive finished runs, trace findings to their sources and restore verified evidence."
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.30,<2"]
+semantic = ["numpy>=2.2,<3", "onnxruntime>=1.27,<2", "tokenizers>=0.23.1,<1"]
+previews = ["Pillow>=13,<14"]
+test = ["ruff==0.17.6"]
+
+[project.scripts]
+runkeep-nas = "runkeep_nas.__main__:main"
+
+[tool.setuptools]
+packages = ["runkeep_nas"]
+
+[tool.setuptools.package-data]
+runkeep_nas = ["explorer.html"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# Choose stable rules explicitly so tool upgrades do not redefine a clean checkout.
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "PLW1510", "RUF100"]

@@ -1,0 +1,34 @@
+# One fictional counter. No dates, event times or archive IDs.
+project = "depot"
+run_prefix = "shift-"
+reviewer = "reviewer"
+tag = "shift-review"
+source_tag = "counter-log"
+capacity = 2
+
+[events]
+arrival = 1
+departure = -1
+inspection = 0
+
+[conditions]
+full = [2, 2]
+occupied = [1, 2]
+
+[phrases.arrival]
+first = [["when did|what time did", "the first van", "arrive|pull in"]]
+last = [["when did|what time did", "the last van|the final van", "arrive|pull in"]]
+all = [["list|show", "every arrival|all arrivals"]]
+
+[phrases.departure]
+all = [["when did a van leave"], ["list every departure"]]
+
+[phrases.full]
+first = [["when was", "the depot", "first full|full for the first time"]]
+last = [["when did the depot fill up for the last time"]]
+all = [["list|show", "every time the depot filled up"]]
+periods = [["when was|how long was", "the depot full"]]
+through-end = [["when did the depot fill up and stay full"]]
+
+[phrases.occupied]
+periods = [["when was the depot occupied"]]

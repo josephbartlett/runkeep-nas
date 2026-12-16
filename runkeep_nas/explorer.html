@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Runkeep · Evidence library</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --paper: #f7f8f5;
+        --ink: #1c2b2b;
+        --muted: #5c6a69;
+        --line: #dfe4df;
+        --green: #126453;
+        --tint: #e7f1ec;
+        --orange: #dc562d;
+        --mono: Consolas, "Courier New", monospace;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          14px/1.48 "Segoe UI",
+          Arial,
+          sans-serif;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button {
+        border: none;
+        background: none;
+        text-align: left;
+      }
+      button:hover {
+        background: var(--tint);
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #d77644;
+        outline-offset: 1px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        background: white;
+      }
+      .wrap {
+        max-width: 1520px;
+        margin: auto;
+        padding: 0 4.2%;
+      }
+      .bar,
+      .brand,
+      .row,
+      .status,
+      .tally,
+      .controls,
+      .item,
+      .ft {
+        display: flex;
+        align-items: center;
+      }
+      .bar,
+      .row,
+      .ft {
+        justify-content: space-between;
+      }
+      .bar {
+        height: 74px;
+      }
+      .brand {
+        font-weight: 700;
+        letter-spacing: -1.2px;
+        font-size: 25px;
+        gap: 10px;
+      }
+      .brand svg {
+        width: 34px;
+        height: 34px;
+      }
+      .crumb {
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0;
+        color: var(--muted);
+        padding-left: 20px;
+        border-left: 1px solid var(--line);
+        margin-left: 12px;
+      }
+      .status {
+        gap: 8px;
+        color: var(--green);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .status svg {
+        width: 18px;
+      }
+      .title {
+        padding: 34px 0 24px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(28px, 3vw, 39px);
+        font-weight: 630;
+        letter-spacing: -1.6px;
+        line-height: 1.25;
+      }
+      h2 {
+        font-size: 17px;
+        letter-spacing: -0.4px;
+      }
+      small,
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .title p {
+        margin-top: 5px;
+      }
+      .over {
+        font-size: 11px;
+        letter-spacing: 1.3px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .tally {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 21px 0;
+        margin-bottom: 26px;
+      }
+      .metric {
+        padding: 0 2.3%;
+        width: 25%;
+        border-left: 1px solid var(--line);
+      }
+      .metric:first-child {
+        border: 0;
+      }
+      .num {
+        font-size: 29px;
+        font-weight: 600;
+        letter-spacing: -1px;
+        font-variant-numeric: tabular-nums;
+      }
+      .metric:nth-child(3) .num {
+        color: var(--green);
+      }
+      .metric:last-child .num {
+        color: #985127;
+      }
+      .story:not([hidden]) ~ .tally .metric:last-child .num {
+        color: var(--green);
+      }
+      .compact-run {
+        display: none;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 32%);
+        gap: 22px;
+        align-items: start;
+      }
+      .panel {
+        border: 1px solid var(--line);
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .controls {
+        padding: 16px;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .search {
+        position: relative;
+        flex: 1;
+        min-width: 180px;
+      }
+      .search svg {
+        width: 18px;
+        position: absolute;
+        left: 12px;
+        top: 12px;
+        color: var(--muted);
+      }
+      input,
+      select,
+      .outline {
+        border: 1px solid #d3dbd7;
+        background: white;
+        border-radius: 7px;
+        height: 42px;
+        padding: 0 11px;
+        font-size: 13px;
+      }
+      select {
+        max-width: 170px;
+      }
+      input {
+        width: 100%;
+        padding-left: 38px;
+      }
+      .tabs {
+        display: flex;
+        gap: 20px;
+        border-bottom: 1px solid var(--line);
+        padding: 0 20px;
+        overflow: auto;
+      }
+      .tabs button {
+        padding: 4px 1px 12px;
+        white-space: nowrap;
+        color: var(--muted);
+        border-bottom: 3px solid transparent;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .tabs button.active {
+        border-color: var(--orange);
+        color: var(--ink);
+      }
+      .tabs button:hover {
+        background: transparent;
+        color: var(--ink);
+      }
+      .item,
+      .labels {
+        width: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 22% 15% 12%;
+        gap: 10px;
+        text-align: left;
+        align-items: center;
+        padding: 13px 20px;
+      }
+      .labels {
+        background: #fafbf9;
+        padding-block: 11px;
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.7px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .item {
+        border-top: 1px solid #e8ece8;
+        font-size: 13px;
+        min-height: 73px;
+      }
+      .item.selected {
+        background: #eaf4ef;
+        box-shadow: inset 3px 0 var(--green);
+      }
+      .item > span,
+      .file,
+      .caption {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .file {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .file b,
+      .file small {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .file b {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .file small {
+        font-size: 12px;
+        margin-top: 3px;
+      }
+      .thumb {
+        width: 42px;
+        height: 44px;
+        flex: none;
+        object-fit: cover;
+        border-radius: 6px;
+        background: #ecf0f0;
+        display: grid;
+        place-items: center;
+        font: 600 11px var(--mono);
+        color: #48615d;
+      }
+      .tag {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--green);
+      }
+      .size {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .ft {
+        padding: 14px 20px;
+        color: var(--muted);
+        font-size: 12px;
+        border-top: 1px solid var(--line);
+      }
+      #details {
+        padding: 21px;
+        overflow-wrap: anywhere;
+      }
+      .preview {
+        margin: 18px 0;
+        background: #f0f2ef;
+        height: 215px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      .preview img {
+        height: 215px;
+        max-width: 100%;
+        object-fit: contain;
+      }
+      .preview b {
+        font: 600 26px var(--mono);
+        color: #516d68;
+      }
+      .detailtitle {
+        font-size: 18px;
+        line-height: 1.28;
+        letter-spacing: -0.35px;
+        margin-bottom: 8px;
+      }
+      .note {
+        color: var(--muted);
+        line-height: 1.55;
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 13px 0;
+      }
+      .chip {
+        background: var(--tint);
+        border-radius: 5px;
+        padding: 4px 9px;
+        font-size: 12px;
+        color: var(--green);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 90px 1fr;
+        gap: 8px;
+        border-top: 1px solid var(--line);
+        padding: 15px 0 0;
+        font-size: 13px;
+        margin: 16px 0;
+      }
+      dt {
+        color: var(--muted);
+      }
+      dd {
+        margin: 0;
+        font-weight: 550;
+      }
+      .relation {
+        display: block;
+        color: var(--green);
+        padding: 6px 0;
+        font-weight: 600;
+        font-size: 13px;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      .rule {
+        border-top: 1px solid var(--line);
+        margin-top: 16px;
+        padding-top: 14px;
+      }
+      .code {
+        font: 12px/1.5 var(--mono);
+        margin: 7px 0 10px;
+        display: block;
+        overflow-wrap: anywhere;
+        user-select: all;
+      }
+      .outline {
+        height: 33px;
+        font-weight: 600;
+        font-size: 12px;
+      }
+      .empty {
+        padding: 44px 22px;
+        text-align: center;
+        color: var(--muted);
+      }
+      footer {
+        font-size: 12px;
+        color: var(--muted);
+        padding: 26px 0 36px;
+      }
+      .hide {
+        display: none;
+      }
+      #subtitle,
+      .chip,
+      .relation {
+        overflow-wrap: anywhere;
+      }
+      .story {
+        margin: 28px 0 20px;
+        padding: clamp(22px, 3vw, 42px);
+        color: #fff;
+        background: #133d35;
+        border-radius: 16px;
+        display: grid;
+        grid-template-columns: 1fr minmax(360px, 1.12fr);
+        align-items: center;
+        gap: 6%;
+      }
+      .story[hidden] {
+        display: none;
+      }
+      .story .over {
+        color: #b4dfcd;
+      }
+      .story h1 {
+        margin: 11px 0;
+        font-size: clamp(27px, 2.6vw, 40px);
+        font-weight: 650;
+        line-height: 1.12;
+        letter-spacing: -1px;
+      }
+      .story p {
+        color: #daeae3;
+        max-width: 55ch;
+        line-height: 1.55;
+      }
+      .jump {
+        margin-top: 20px;
+        padding: 11px 17px;
+        font-weight: 650;
+        border-radius: 7px;
+        color: #15372e;
+        background: #fff;
+      }
+      .plot {
+        display: grid;
+        gap: 6px;
+      }
+      .plot .over {
+        padding: 0 12px 6px;
+      }
+      .trial {
+        color: white;
+        border-radius: 8px;
+        display: block;
+        width: 100%;
+        padding: 11px 12px 13px;
+      }
+      .trial:hover,
+      .trial:focus-visible {
+        background: #235046;
+      }
+      .trial strong {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .trial .duration {
+        font: 600 15px var(--mono);
+      }
+      .ruler {
+        height: 11px;
+        background: #31584e;
+        border-radius: 2px;
+        margin-top: 10px;
+        position: relative;
+      }
+      .ruler span {
+        display: block;
+        height: 100%;
+        background: #8cdbbc;
+        border-radius: 2px;
+      }
+      .late .ruler span {
+        background: #ff996b;
+      }
+      .ruler i {
+        position: absolute;
+        top: -5px;
+        bottom: -5px;
+        width: 1px;
+        background: white;
+      }
+      .scale {
+        color: #d2e7df;
+        font: 12px var(--mono);
+        margin: 0 12px;
+      }
+      .section-label {
+        margin-bottom: 13px;
+      }
+      .preview.excerpt {
+        height: auto;
+        justify-items: start;
+        margin: 14px 0;
+        background: #edf2ee;
+        color: #1a4039;
+      }
+      .excerpt pre {
+        max-width: 100%;
+        margin: 0;
+        white-space: pre-wrap;
+        padding: 17px;
+        overflow-wrap: anywhere;
+        font: 13px/1.6 var(--mono);
+      }
+      .back {
+        display: none;
+      }
+      .evidence-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      #list,
+      #details,
+      #library {
+        scroll-margin-top: 18px;
+      }
+      .guide-note {
+        padding: 13px 0 1px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      #more {
+        margin: 12px 18px 0;
+      }
+      .story button:focus-visible {
+        outline-color: #ffd3a7;
+      }
+      @media (max-width: 900px) {
+        .story {
+          grid-template-columns: 1fr;
+          gap: 24px;
+          margin-top: 18px;
+        }
+        .trial {
+          padding-inline: 0;
+        }
+        .plot .over {
+          padding: 0;
+        }
+        .scale {
+          margin: 0;
+        }
+      }
+      @media (max-width: 1050px) {
+        .compact-run {
+          display: inline;
+        }
+        .wide-project {
+          display: none;
+        }
+        .grid {
+          grid-template-columns: minmax(0, 1fr) 310px;
+          gap: 14px;
+        }
+        .item,
+        .labels {
+          grid-template-columns: minmax(0, 1fr) 17% 19%;
+          padding-inline: 14px;
+        }
+        .item > span:nth-child(2),
+        .labels > span:nth-child(2) {
+          display: none;
+        }
+        .wrap {
+          padding: 0 2.6%;
+        }
+        .metric small {
+          font-size: 12px;
+        }
+        .num {
+          font-size: 25px;
+        }
+      }
+      @media (max-width: 800px) {
+        .back {
+          display: block;
+          color: var(--green);
+          padding: 10px 0;
+          font-weight: 600;
+        }
+        .section-label {
+          display: block;
+        }
+        .grid {
+          display: block;
+        }
+        .wrap {
+          padding: 0 4%;
+        }
+        #details {
+          margin-top: 18px;
+        }
+        .title {
+          padding-top: 24px;
+        }
+        .crumb,
+        .stamp {
+          display: none;
+        }
+        .tally {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          row-gap: 19px;
+          padding: 17px 0;
+        }
+        .metric {
+          width: auto;
+          padding: 0 15px;
+        }
+        .metric:nth-child(3) {
+          border: 0;
+        }
+        .num {
+          font-size: 24px;
+        }
+        .controls {
+          padding: 13px;
+        }
+        .search {
+          flex-basis: 100%;
+        }
+        select {
+          flex: 1;
+          min-width: 0;
+        }
+        .tabs {
+          padding: 0 14px;
+          gap: 4px 16px;
+          flex-wrap: wrap;
+        }
+        .status {
+          font-size: 12px;
+        }
+        .item,
+        .labels {
+          grid-template-columns: minmax(0, 1fr) 23%;
+          padding-inline: 12px;
+        }
+        .item > span:nth-child(3),
+        .labels > span:nth-child(3) {
+          display: none;
+        }
+        .item {
+          min-height: 63px;
+        }
+        .thumb {
+          width: 34px;
+          height: 38px;
+        }
+        .file {
+          gap: 8px;
+        }
+        .bar {
+          height: 62px;
+        }
+        .brand {
+          font-size: 21px;
+        }
+        .metric small {
+          display: block;
+          line-height: 1.25;
+        }
+        .title .row {
+          display: block;
+        }
+        .title .muted {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <rect width="36" height="36" rx="9" fill="#173d36" />
+            <path d="M8 10h20l-4 5H8z" fill="#f58c54" />
+            <path d="M8 18h15l-4 4H8zm0 7h10l-3 3H8z" fill="#fff" /></svg
+          >Runkeep<span class="crumb">Archive explorer</span>
+        </div>
+        <div class="status">
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+          >
+            <circle cx="10" cy="10" r="8" />
+            <path d="m6 10 3 3 5-6" /></svg
+          ><span id="verified"></span>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="story" class="story" aria-label="Fictional checkout example" hidden></section>
+      <div class="title">
+        <div class="row">
+          <h1>Evidence library</h1>
+          <span class="over stamp">Offline snapshot</span>
+        </div>
+        <p id="subtitle" class="muted"></p>
+      </div>
+      <div id="metrics" class="tally"></div>
+      <div class="grid" id="library">
+        <section class="panel" aria-label="Archive records">
+          <div class="controls">
+            <label class="search"
+              ><svg
+                viewBox="0 0 20 20"
+                stroke="currentColor"
+                stroke-width="1.7"
+                fill="none"
+              >
+                <circle cx="8" cy="8" r="6" />
+                <path d="m13 13 5 5" /></svg
+              ><input
+                id="query"
+                type="search"
+                placeholder="Search names, notes, tags or hashes"
+                aria-label="Search evidence" /></label
+            ><select id="runs" aria-label="Filter by run">
+              <option value="">All runs</option></select
+            ><select id="policy" aria-label="Filter by retention">
+              <option value="">All retention</option>
+              <option value="keep">Keep</option>
+              <option value="standard">Standard</option>
+              <option value="scratch">Scratch</option>
+              <option value="review">Due for review</option>
+            </select>
+          </div>
+          <div class="tabs" id="tabs"></div>
+          <div class="labels">
+            <span>Artifact</span><span>Run</span><span>Retention</span
+            ><span class="size">Size</span>
+          </div>
+          <div id="list"></div>
+          <button type="button" id="more" class="outline" hidden>Show more records</button>
+          <div class="ft">
+            <span id="count" aria-live="polite"></span
+            ><button class="outline" id="reset">Clear filters</button>
+          </div>
+        </section>
+        <aside id="details" class="panel" aria-label="Evidence details" tabindex="-1"></aside>
+      </div>
+      <footer>
+        This private snapshot contains metadata and any requested previews.
+        Verification reflects the time of export. The archive stays on its host.
+      </footer>
+    </main>
+    <script type="application/json" id="payload">
+      "__ARCHIVE_DATA__"
+    </script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        data = JSON.parse($("payload").textContent),
+        { records, stats, images, example } = data;
+      if (example) {
+        const order = example.runs.map((r) => r.run);
+        records.sort((a,b) => order.indexOf(a.run) - order.indexOf(b.run));
+      }
+      const el = (t, cls = "", s = "") => {
+        const x = document.createElement(t);
+        x.className = cls;
+        x.textContent = s;
+        return x;
+      };
+      const bytes = (n) => {
+        let i = 0;
+        while (n >= 1024 && i < 4) {
+          n /= 1024;
+          i++;
+        }
+        return (
+          (i ? n.toFixed(n >= 100 ? 0 : 1) : n) +
+          " " +
+          ["B", "KiB", "MiB", "GiB", "TiB"][i]
+        );
+      };
+      const date = (n) =>
+        new Date(n * 1000).toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        });
+      const title = (s) => s.charAt(0).toUpperCase() + s.slice(1),
+        byId = new Map(records.map((r) => [r.id, r]));
+      let tab = "All",
+        limit = 60,
+        selected = example?.runs[0].report || records.find((r) => images[r.sha256])?.id;
+      $("verified").textContent = stats.objects + (stats.objects === 1 ? " object verified" : " objects verified");
+      $("subtitle").textContent =
+        [...new Set(records.map((r) => r.project))].join(" · ") +
+        "   /   " +
+        date(data.time);
+      for (const [label, value, detail] of [
+        [
+          "Evidence records",
+          stats.records,
+          new Set(records.map((r) => r.run)).size + " distinct run IDs",
+        ],
+        [
+          "Stored once",
+          bytes(stats.stored_bytes),
+          stats.objects + " unique files",
+        ],
+        [
+          "Space saved",
+          bytes(stats.deduplicated_bytes),
+          "Through deduplication",
+        ],
+        example ? [
+          "Restored & checked",
+          example.verified_files + " / " + records.length,
+          "From a rebuilt vault",
+        ] : [
+          "Due for review",
+          records.filter((r) => r.hold === "Review").length,
+          bytes(data.potential) + " potentially reclaimable",
+        ],
+      ]) {
+        const m = el("div", "metric");
+        m.append(
+          el("div", "over", label),
+          el("div", "num", value),
+          el("small", "", detail),
+        );
+        $("metrics").append(m);
+      }
+      for (const run of new Set(records.map((r) => r.run))) {
+        $("runs").add(new Option(run, run));
+      }
+      function guide() {
+        const story = $("story");
+        story.hidden = false;
+        document.querySelector(".title").classList.add("hide");
+        document.querySelector("footer").textContent =
+          "Fictional checkout runs. Runkeep checked all restored files against their originals. This example keeps both vaults and the backup on one device.";
+        const intro = el("div"), plot = el("div", "plot");
+        const jump = el("button", "jump", "Inspect the failed log  →");
+        jump.onclick = () => follow(example.runs[0].log);
+        intro.append(
+          el("span", "over", "Fictional example  /  Corner Shop"),
+          el("h1", "", "Why did checkout fail?"),
+          el("p", "", "The payment step exceeded the two-second limit. The retry passed with the same cart data. The logs show where the delay occurred, but they don’t explain its cause."),
+          jump,
+        );
+        plot.append(el("div", "over", "Payment time  /  Select a run"));
+        const maximum = 2 * example.limit;
+        for (const item of example.runs) {
+          const button = el("button","trial" + (item.ms > example.limit ? " late" : ""));
+          const line = el("div","row"), track = el("div","ruler");
+          const bar = el("span"), marker = el("i");
+          bar.style.width = (100 * item.ms / maximum) + "%";
+          marker.style.left = (100 * example.limit / maximum) + "%";
+          line.append(el("strong","",item.run + "  ·  " + item.outcome),
+                      el("span","duration",(item.ms / 1000).toFixed(2) + " s"));
+          track.append(bar, marker);
+          button.append(line, track);
+          button.onclick = () => follow(item.report);
+          plot.append(button);
+        }
+        const scale = el("div", "row scale");
+        for (const n of ["0 s", (example.limit/1000) + " s limit", (maximum/1000) + " s"])
+          scale.append(el("span","",n));
+        plot.append(scale);
+        story.append(intro,plot);
+        const heading = el("div", "row section-label");
+        heading.append(el("h2", "", "Evidence library"), el("span","muted","Offline snapshot · " + date(data.time)));
+        $("library").before(heading);
+      }
+      if (example) guide();
+      function pic(r, big = false) {
+        const img = images[r.sha256];
+        if (!img)
+          return el(
+            big ? "b" : "span",
+            big ? "" : "thumb",
+            r.name.split(".").pop().toUpperCase().slice(0, 4),
+          );
+        const x = el("img", big ? "" : "thumb");
+        x.src = "data:image/jpeg;base64," + img;
+        x.alt = big ? r.name : "";
+        return x;
+      }
+      function choose(id) {
+        selected = id;
+        render();
+        if (matchMedia("(max-width:800px)").matches) {
+          $("details").scrollIntoView({ block: "start" });
+          $("details").focus({preventScroll:true});
+        } else {
+          document.querySelector(".item.selected")?.focus({preventScroll:true});
+        }
+      }
+      function follow(id) {
+        clear();
+        limit = Math.max(60,records.findIndex(r => r.id === id)+1);
+        choose(id);
+        if (!matchMedia("(max-width:800px)").matches) {
+          $("library").scrollIntoView({ block: "start" });
+          $("details").focus({preventScroll:true});
+        }
+      }
+      function detail(r) {
+        const d = $("details");
+        const top = el("div","evidence-heading"), back = el("button","back","↑ Back to files");
+        back.onclick = () => {
+          $("library").scrollIntoView({ block: "start" });
+          $("query").focus({preventScroll:true});
+        };
+        top.append(el("h2", "", "Evidence details"), back);
+        d.replaceChildren(top);
+        if (!r) {
+          d.append(el("p", "empty", "Select a record to see its provenance."));
+          return;
+        }
+        const text = example?.texts[r.id];
+        const prev = el("div", "preview" + (text ? " excerpt" : ""));
+        prev.append(text ? el("pre","",text.trimEnd()) : pic(r, true));
+        d.append(
+          prev,
+          el("h3", "detailtitle", r.name),
+          el("p", "note", text && r.tags.includes("report") ? "Select a source below to check this finding." : r.note),
+        );
+        const tags = el("div", "tags");
+        for (const t of r.tags) tags.append(el("span", "chip", t));
+        d.append(tags);
+        const dl = el("dl");
+        for (const [k, v] of [
+          ["Project", r.project],
+          ["Run", r.run],
+          ["Producer", r.agent],
+          ["Revision", r.revision],
+          ["Archived", date(r.created)],
+          ["Size", bytes(r.size)],
+          [
+            "Retention",
+            title(r.retention) === r.hold
+              ? r.hold
+              : title(r.retention) + " · " + r.hold,
+          ],
+        ])
+          if (v) dl.append(el("dt", "", k), el("dd", "", v));
+        d.append(dl);
+        const relatives = [
+          ...r.parents.map((id) => ["Source", byId.get(id)]),
+          ...records
+            .filter((x) => x.parents.includes(r.id))
+            .map((x) => ["Used by", x]),
+          ...records
+            .filter((x) => x.id !== r.id && x.sha256 === r.sha256)
+            .map((x) => ["Same bytes", x]),
+        ];
+        if (relatives.length) {
+          d.append(el("div", "over rule", "Relationships"));
+          for (const [label, x] of relatives) {
+            if (!x) {
+              d.append(el("p","muted","A linked record is missing from this export."));
+              continue;
+            }
+            const a = el("button", "relation", label + " · " + x.name + (x.run === r.run ? "" : " · " + x.run) + " ↗");
+            a.onclick = () => follow(x.id);
+            d.append(a);
+          }
+        }
+        d.append(
+          el("div", "over rule", "SHA-256"),
+          el("code", "code", r.sha256),
+          el("div", "over", "Evidence ID"),
+          el("code", "code", r.id),
+        );
+        const cmd = "runkeep-nas " + (example ? "--vault vault " : "") + "--expect " + stats.vault_id + " restore " + r.id + " " + r.id + ".bin",
+          button = el("button", "outline", "Copy restore command");
+        button.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(cmd);
+            button.textContent = "Copied";
+          } catch {
+            button.replaceWith(el("code", "code", cmd));
+          }
+        };
+        d.append(button);
+        d.append(
+          el("p", "guide-note", example ? "Run from the demo directory. This command restores one new file." : "Uses your configured archive and requires this vault ID."),
+          el("code", "code", stats.vault_id),
+        );
+      }
+      function clear() {
+        tab = "All";
+        limit = 60;
+        for (const k of ["query", "runs", "policy"]) $(k).value = "";
+      }
+      function render() {
+        const q = $("query").value.toLowerCase().trim().split(/\s+/),
+          run = $("runs").value,
+          pol = $("policy").value;
+        const subset = records.filter(
+          (r) =>
+            (!run || run === r.run) &&
+            (!pol ||
+              (pol === "review" ? r.hold === "Review" : pol === r.retention)) &&
+            q.every((w) =>
+              [
+                r.name,
+                r.note,
+                r.id,
+                r.sha256,
+                r.project,
+                r.run,
+                r.agent,
+                r.revision,
+                ...r.tags,
+              ]
+                .join(" ")
+                .toLowerCase()
+                .includes(w),
+            ),
+        );
+        $("tabs").replaceChildren();
+        for (const key of ["All", ...new Set(records.map((r) => r.kind))]) {
+          const n =
+            key === "All"
+              ? subset.length
+              : subset.filter((r) => r.kind === key).length;
+          const b = el(
+            "button",
+            key === tab ? "active" : "",
+            (key === "All" ? "All files" : key + "s") + " " + n,
+          );
+          b.setAttribute("aria-pressed", String(tab === key));
+          b.onclick = () => {
+            tab = key;
+            render();
+          };
+          $("tabs").append(b);
+        }
+        const hits = subset.filter((r) => tab === "All" || r.kind === tab);
+        if (!hits.some((r) => r.id === selected)) selected = hits[0]?.id;
+        const list = $("list");
+        list.replaceChildren();
+        $("more").hidden = hits.length <= limit;
+        for (const r of hits.slice(0, limit)) {
+          const b = el(
+            "button",
+            "item" + (r.id === selected ? " selected" : ""),
+          );
+          b.setAttribute("aria-pressed", String(r.id === selected));
+          const f = el("span", "file"),
+            c = el("span", "caption");
+          const context = el("small");
+          context.append(el("span","compact-run",r.run),el("span","wide-project",r.project)," · " + r.agent);
+          c.append(el("b", "", r.name), context);
+          f.append(pic(r), c);
+          b.append(
+            f,
+            el("span", "", r.run),
+            el("span", "tag", r.pinned ? "Pinned" : title(r.retention)),
+            el("span", "size", bytes(r.size)),
+          );
+          b.onclick = () => choose(r.id);
+          list.append(b);
+        }
+        if (!hits.length)
+          list.append(el("div", "empty", "No evidence matches these filters."));
+        $("count").textContent =
+          hits.length + " of " + records.length + " records";
+        detail(byId.get(selected));
+      }
+      $("more").onclick = () => {
+        const start = limit;
+        limit += 60;
+        render();
+        $("list").children[start]?.focus();
+      };
+      $("query").oninput = $("runs").onchange = $("policy").onchange = () => {
+        limit = 60;
+        render();
+      };
+      $("reset").onclick = () => {
+        clear();
+        render();
+      };
+      render();
+    </script>
+  </body>
+</html>

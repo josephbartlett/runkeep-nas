@@ -1,0 +1,6 @@
+include .gitattributes .gitignore AGENTS.md CHANGELOG.md CONTRIBUTING.md ROADMAP.md SECURITY.md
+recursive-include .github *.yml *.md
+recursive-include docs *.md
+recursive-include examples *.py *.toml *.ps1
+recursive-include tests *.py
+recursive-include tools *.py

@@ -1,0 +1,27 @@
+name: Report a problem
+description: Reproduce an unexpected result with fictional evidence.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a suspected vulnerability or exposure, contact the maintainer privately.
+        Keep real evidence, names, credentials, machine identifiers and raw logs out of this form.
+  - type: input
+    id: environment
+    attributes:
+      label: Runkeep version and environment
+      placeholder: Development build, Python 3.11, Windows, local archive
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce it?
+      description: Start with an empty temporary archive. Include the smallest safe example you can.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What did you expect, and what happened?
+      description: Mention any risk of data loss or unintended access without attaching the data.
+    validations:
+      required: true
