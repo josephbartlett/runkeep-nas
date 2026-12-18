@@ -20,10 +20,21 @@ This is a check for recognizable storage layouts. An incomplete directory
 may lack its markers. Keep failed attempts separate and avoid concurrent
 changes to parent paths. Distinct paths alone cannot prove independent media.
 
-The core targets Python 3.11 and newer with SQLite JSON and FTS5. Candidate
-testing covers Windows and Linux. Native macOS and other filesystems need
-their own checks. Windows does not use the POSIX directory flush path.
-A process-interruption test cannot certify behavior during power loss.
+The core targets Python 3.11 and newer with SQLite JSON and FTS5. The core
+test suite runs on Windows, Linux and macOS. Windows does not use the POSIX
+directory flush path. A process-interruption test cannot certify behavior
+during power loss. Test your target filesystem separately.
+
+On macOS the system temporary path can include a symbolic link. Runkeep
+refuses linked ancestors. For an example that creates its own temporary
+vault, select a physical temporary directory for that command only.
+
+```sh
+TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)" python3 -B examples/verified_retrieval.py
+```
+
+For a persistent vault, choose a trusted private directory with no linked
+ancestors. Do not rewrite or follow a path from an untrusted receipt.
 
 ## Protect recovery files on Windows
 

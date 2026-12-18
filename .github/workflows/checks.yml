@@ -26,6 +26,8 @@ jobs:
             python: "3.13"
           - os: windows-2025
             python: "3.11"
+          - os: macos-15
+            python: "3.12"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,6 +36,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+      - name: Use a physical temporary directory on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          parent="$(cd "$RUNNER_TEMP" && pwd -P)"
+          sandbox="$(mktemp -d "$parent/runkeep.XXXXXXXX")"
+          echo "TMPDIR=$sandbox" >> "$GITHUB_ENV"
       - name: Check review text and branch name
         if: github.event_name == 'pull_request'
         run: python -I -B tools/repo_guard.py review
@@ -43,6 +53,8 @@ jobs:
         run: python -B -m unittest discover -s tests -v
       - name: Run the isolated example
         run: python -B examples/first_run.py
+      - name: Read a report and packed samples without staging
+        run: python -B examples/verified_retrieval.py
       - name: Verify generated audio and its timing cue
         run: python -B examples/audio_pair.py
       - name: Verify a completed run and its source links

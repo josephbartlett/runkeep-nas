@@ -36,6 +36,21 @@ and [retry an interrupted transfer](docs/on-demand.md#concurrent-readers-and-int
 before adoption. Project-specific adapters stay outside the core. Direct
 filesystem links still require an application integration.
 
+## v0.3.0 · Automatic verified retrieval
+
+The [on-demand reader](docs/retrieval.md) lets applications consume verified
+bytes from ordinary receipts and host-mapped packages without a staging directory.
+
+| Milestone | Evidence to require |
+| --- | --- |
+| Read only the objects behind the requested paths | [Try the report and sample example](examples/verified_retrieval.py) and compare cold and warm loads |
+| Preserve exact identity and isolation | [Test](tests/test_retrieval.py) equal-content paths, wrong scope, incomplete transfers, corrupt siblings and late decoder failures |
+| Integrate existing consumers | Check rendered or computed results against trusted baselines with source fallback denied |
+| Prepare for release | Validate a fresh install, verify supported platforms and review compatibility, resource limits and rollback |
+
+Keep private project bindings and deployment decisions with the host. Ship
+only after separate release review. Existing file-based readers remain supported.
+
 ## Further software priorities
 
 1. Make it easier to explain why a file must stay local. Show which receipt,

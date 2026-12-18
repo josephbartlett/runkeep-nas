@@ -26,6 +26,7 @@ The [check guide](CONTRIBUTING.md#check-a-change) covers optional tests and hook
 python -B -m unittest discover -s tests -v
 python -B examples/first_run.py
 python -B examples/completed_run.py
+python -B examples/verified_retrieval.py
 ruff check .
 ruff format --check .
 python -I -B tools/repo_guard.py worktree

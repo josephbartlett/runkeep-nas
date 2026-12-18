@@ -99,6 +99,20 @@ def main():
         check(locations["count"] == 2, "Expected both checkouts")
         (match,) = [ref for ref in locations["matches"] if ref["run"] == "build-184"]
         check(match["record_id"] == key, "Lookup returned the wrong run")
+        from runkeep_nas.client import Client
+        from runkeep_nas.retrieval import VerifiedReader
+
+        with VerifiedReader(
+            match["receipt"],
+            match["receipt_sha256"],
+            project=match["project"],
+            run="build-184",
+            vault_id=result["vault_id"],
+            connect=lambda: Client(folder / "vault", expect=result["vault_id"]),
+        ) as reader:
+            data = reader.read(match["path"], record_id=key, sha256=expected)
+            check(data == original.read_bytes() and reader.loads == 1, "Installed reader mismatch")
+        check(reader.cached_bytes == 0, "Installed reader cache remained")
         request = [
             "resolve",
             match["receipt"],

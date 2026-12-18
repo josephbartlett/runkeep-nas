@@ -57,6 +57,15 @@ links to an unused destination. Keep a separate backup even when the audit is cl
 | Offline catalog | [Exporter](../runkeep_nas/report.py) · [HTML template](../runkeep_nas/explorer.html) | [Report test](../tests/test_archive.py) checks escaping and default privacy |
 | Contribution checks | [Repository guard](../tools/repo_guard.py) · [CI](../.github/workflows/checks.yml) | [Guard tests](../tests/test_repo_guard.py) use disposable Git repositories |
 
+## Verified retrieval in memory
+
+[VerifiedReader](../runkeep_nas/retrieval.py) validates one receipt with the
+existing run validator. It maps exact logical names to stored receipt paths,
+preflights the whole selection, verifies the stored bytes and checks every
+decoded member before caching a group. The host owns the scope, trusted
+mapping, credentials, decoding policy and interpretation. State is local to
+the reader. See [the contract](retrieval.md) and [failure tests](../tests/test_retrieval.py).
+
 ## Trust boundaries
 
 A vault is one trust domain. A project filter does not restrict access. The SSH gateway
