@@ -26,6 +26,8 @@ jobs:
             python: "3.13"
           - os: windows-2025
             python: "3.11"
+          - os: macos-15
+            python: "3.12"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
