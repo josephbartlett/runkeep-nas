@@ -43,6 +43,8 @@ jobs:
         run: python -B -m unittest discover -s tests -v
       - name: Run the isolated example
         run: python -B examples/first_run.py
+      - name: Read a report and packed samples without staging
+        run: python -B examples/verified_retrieval.py
       - name: Verify generated audio and its timing cue
         run: python -B examples/audio_pair.py
       - name: Verify a completed run and its source links

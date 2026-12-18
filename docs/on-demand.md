@@ -5,7 +5,7 @@ and its timing metadata. Give Runkeep the exact paths and a trusted run receipt.
 It checks the originals first. If a member is missing, it recovers the selected
 set together. The reader gets the layout it expects, including nested folders.
 
-**Available since v0.2.0** · The current release reports `0.2.1` when you
+**Available since v0.2.0** · This candidate reports `0.3.0rc1` when you
 run `runkeep-nas --version`. Existing version 1 run receipts work as they are. The v0.1.1
 client can still restore files with its original commands.
 

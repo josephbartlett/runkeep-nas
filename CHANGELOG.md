@@ -1,5 +1,20 @@
 # Runkeep changes
 
+## Unreleased
+
+## 0.3.0-rc.1 · 2026-12-18
+
+- [Verified retrieval](docs/retrieval.md) adds an opt-in Python reader for
+  individual files and packed artifacts. Exact paths resolve on first use.
+  Failed reads discard the operation cache and return no partial selection.
+  Existing receipts, vaults, CLI behavior and MCP permissions are unchanged.
+- Packed reads verify each member and complete the decoder before returning
+  bytes. Shared buffers count once in the cache. The request budget still
+  includes every logical file.
+- Try the [generated example](examples/verified_retrieval.py). The new API
+  requires no external packages, configuration migration or background service.
+  To roll back, disable the integration and resume using the previous reader.
+
 ## 0.2.1 · 2026-12-15
 
 - The [audio example](docs/on-demand.md#verify-an-audio-cue) now works with

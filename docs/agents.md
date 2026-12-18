@@ -147,6 +147,30 @@ def find(executable, vault, expected_id, project, run):
 `--version` and `--help` return text. `mcp` and `gateway` use their own framed
 transports. Never infer success from an empty output stream.
 
+## Retrieve bytes automatically
+
+The v0.3.0-rc.1 candidate provides a [Python reader](retrieval.md) for a host that
+approves one receipt and provider. Enable it only in that operation.
+
+1. Get the approved receipt, separate SHA-256 pin, vault ID, exact project,
+   run, path, role and allowed byte budget from the host. For a packed
+   collection also verify the approved mapping and decoder identity.
+   Stop if the installed version lacks the reader or any binding is ambiguous.
+2. Use one `VerifiedReader` context per operation. Call `read` with the
+   expected hash and role, or `read_many` for an ordered set of companions.
+   Pass bytes to the intended consumer only after verification succeeds.
+   Never use a filename, digest or nearby run to guess a replacement.
+3. On failure stop the consumer, close the reader and preserve a private
+   diagnostic. Do not substitute a local file, widen access, fetch another
+   collection or retry with weaker checks. A retry starts a fresh reader.
+4. Check a known result in the consumer. Record the approved binding,
+   returned byte count, verified digest, cache loads and hits, result and
+   cleanup status privately. Never log payloads or credentials. A cache hit
+   provides no evidence that the provider is currently online.
+
+The reader has no automatic source deletion, device unlock or publishing step.
+Use [the synthetic example](../examples/verified_retrieval.py) for development.
+
 ## Read a file and its companions
 
 For v0.2.x, follow [Open evidence on demand](on-demand.md).
