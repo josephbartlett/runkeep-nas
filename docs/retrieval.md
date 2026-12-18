@@ -40,11 +40,17 @@ import json
 from runkeep_nas.client import Client
 from runkeep_nas.retrieval import VerifiedReader
 
+
 def review(vault, vault_id, receipt, pin, expected_log_sha256):
     with VerifiedReader(
-        receipt, pin, project="checkout", run="trial-42", vault_id=vault_id,
+        receipt,
+        pin,
+        project="checkout",
+        run="trial-42",
+        vault_id=vault_id,
         connect=lambda: Client(vault, expect=vault_id),
-        max_bytes=2 * 1024**2, cache_bytes=4 * 1024**2,
+        max_bytes=2 * 1024**2,
+        cache_bytes=4 * 1024**2,
     ) as reader:
         log = reader.read("build.log", role="keep", sha256=expected_log_sha256)
         report = json.loads(reader.read("result.json"))
