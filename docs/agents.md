@@ -149,7 +149,7 @@ transports. Never infer success from an empty output stream.
 
 ## Retrieve bytes automatically
 
-The v0.3.0-rc.1 candidate provides a [Python reader](retrieval.md) for a host that
+Runkeep v0.3.0 provides a [Python reader](retrieval.md) for a host that
 approves one receipt and provider. Enable it only in that operation.
 
 1. Get the approved receipt, separate SHA-256 pin, vault ID, exact project,

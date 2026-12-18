@@ -38,7 +38,7 @@ filesystem links still require an application integration.
 
 ## v0.3.0 · Automatic verified retrieval
 
-The [release candidate reader](docs/retrieval.md) lets applications consume verified
+The [on-demand reader](docs/retrieval.md) lets applications consume verified
 bytes from ordinary receipts and host-mapped packages without a staging directory.
 
 | Milestone | Evidence to require |

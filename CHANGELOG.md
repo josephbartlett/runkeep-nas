@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 0.3.0-rc.1 · 2026-12-18
+## 0.3.0 · 2026-12-18
 
 - [Verified retrieval](docs/retrieval.md) adds an opt-in Python reader for
   individual files and packed artifacts. Exact paths resolve on first use.

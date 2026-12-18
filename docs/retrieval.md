@@ -1,6 +1,6 @@
 # Read verified bytes on demand
 
-**v0.3.0-rc.1** · Python package `0.3.0rc1` · Python 3.11+ · Standard library
+**v0.3.0** · Python package `0.3.0` · Python 3.11+ · Standard library
 
 A dashboard needs one log from a completed test. A notebook needs two channels
 from a packed measurement. A viewer needs a frame at a known time. Each can ask
