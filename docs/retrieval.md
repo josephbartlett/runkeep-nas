@@ -1,6 +1,6 @@
 # Read verified bytes on demand
 
-**v0.3.0** · Python package `0.3.0` · Python 3.11+ · Standard library
+**v0.4.0-rc.1** / Verified reads since v0.3.0 / Python 3.11+
 
 A dashboard needs one log from a completed test. A notebook needs two channels
 from a packed measurement. A viewer needs a frame at a known time. Each can ask
@@ -136,6 +136,158 @@ establish authorship, safety to execute or the truth of the contents. Do not
 grant arbitrary query access to a vault because a project name matched.
 See the [agent procedure](agents.md#retrieve-bytes-automatically) and
 [security policy](../SECURITY.md).
+
+## Measure retrieval
+
+Run `python -B tools/evaluate_retrieval.py` from the checkout. The tool
+creates a disposable archive containing one 2 MiB object. Each of its
+32 blocks has two separate logical paths. The producer expires before
+the reader opens. Seven fresh readers each verify the group and perform
+4,096 warm reads. The report gives the median for each measurement.
+
+| Field | What it measures |
+| --- | --- |
+| `setup_ms` | Receipt checks and registration, before contacting storage |
+| `first_group_ms` | The first ordered request, including local transfer, unpacking and verification |
+| `warm_read_us` | Mean time per cached single read within a round, including role and digest expectations |
+| `loads_per_round`, `peak_cached_bytes` | Check for one load and 2,097,152 bytes, with zero retained at close |
+
+For a comparison, use the same interpreter, workload and machine. Alternate
+the order of the builds and include slow results. Cold means a fresh reader.
+The operating system may still cache files. In the application, also measure
+process startup, provider work, decoding, rendering and closeout. Keep
+latency observations separate from tests of correctness.
+
+For full replay, run the same ordered workload in a fresh process per
+variant. Fix the interpreter, CPU allocation, worker count, reader budget,
+support files and renderer. Alternate which variant runs first. Separate
+archive creation from replay. Measure elapsed time with `time.perf_counter()`
+and process CPU time with `time.process_time()`. The latter includes all
+threads in the process and can exceed elapsed time. Record memory and
+other load alongside slow windows. Timing a provider inside a packet
+also counts that time in the packet. Do not add nested measurements.
+
+### Check decoded PNGs during replay
+
+Install the optional `previews` extra for consumers that compare pixels.
+Given an independently approved file binding and expected pixel result,
+use the reader inside its existing operation. For every logical role,
+including two roles that share the same file bytes, run the check separately.
+
+```python
+from runkeep_nas.replay import png_pixels
+
+data = reader.read(path, role=role, sha256=file_sha256, record_id=record_id)
+if png_pixels(data) != (width, height, rgba_sha256):
+    raise ValueError("Image dimensions or decoded pixels changed")
+```
+
+The helper accepts immutable bytes in memory, with no source file access or
+fallback. It accepts a single PNG up to 16 MiB, 10,000 pixels per side and
+16 million pixels total. It requires strict decoding. The digest covers
+row-major RGBA bytes, eight bits per channel, before orientation or display
+transforms. Compare both dimensions as well. Ordinary RGB and RGBA use the
+decoder's raw output directly. Palette images, transparency keys and other
+modes use an explicit RGBA conversion. Budget decoded buffers separately
+from the reader cache and bound parallel work. A pixel match alone cannot
+distinguish two files with different metadata. Preserve the file digest,
+ordered path bindings, timing and final renderer checks.
+
+Run `python -B tools/evaluate_replay.py` with the preview dependency to
+compare the two pixel calculations on generated images in memory. It
+alternates the order over eight rounds and compares every result. It
+excludes archive access and rendering. Use the full application replay
+to decide whether a workflow is faster.
+
+### Development changes for v0.4.0
+
+Path validation and group size calculation happen when the reader opens.
+Pass exact, plain Python strings. Each lookup still checks the catalog,
+the caller's expectations and the complete logical budget. A group with
+two paths for one 2 MiB buffer needs at least 4 MiB of logical read budget.
+
+Within one decoder iteration, aliases of the **same immutable bytes object**
+can reuse one SHA-256 calculation. Each alias must agree with its own size
+and digest. Returning two separate buffers with identical content still
+costs two checks and two cache allocations. The reader consumes the entire
+decoder before admitting the group. It never shares verification across
+loads, operations or providers.
+
+To avoid repeated setup, group related requests under one authorized
+`with VerifiedReader(...)` block. Use one bounded `read_many` for companions
+that must succeed together. If the host needs several calls for a larger
+review, withhold the combined output until every call and the final
+application checks succeed. A new request from another user or another
+receipt requires its own reader.
+
+### Plan new packs around the way people read them
+
+Try `python -B tools/evaluate_layout.py`. It creates two temporary archives
+from the same generated samples. One packs in digest order. The other
+keeps samples used together in one part, with the same payload ceiling.
+Each of 24 independent requests needs both roles for five samples. The tool
+opens a fresh reader per request, checks every pair in order and reports
+the number of actual verified object loads.
+
+Use the [planner](../runkeep_nas/packing.py) when small groups of files
+are often read together. For a full scan, both layouts may already read
+every part once. Smaller parts can increase setup costs.
+
+```python
+from hashlib import sha256
+from runkeep_nas.packing import Source, plan_parts
+
+inputs = {"left.bin": b"12", "right.bin": b"34", "report.bin": b"12"}
+files = [
+    Source(name, "sample", len(data), sha256(data).hexdigest()) for name, data in inputs.items()
+]
+requests = [["right.bin", "left.bin"], ["report.bin"]]
+parts = plan_parts(files, requests, part_bytes=4, expanded_bytes=6)
+assert len(parts) == 1
+blocks = parts[0].collect(lambda source: inputs[source.path])
+assert len(blocks) == 2
+mapping = parts[0].artifacts("part-0.bin")
+assert len(mapping) == 3
+```
+
+1. Supply a trusted selection of 1 to 50,000 nonempty files with distinct
+   portable paths, roles, byte lengths and SHA-256 digests. Use a list or
+   tuple of 1 to 50,000 requests covering **every path**, with 1 to 1,024
+   distinct exact names per request and at most one million references in
+   total. Requests can overlap. Include both roles when needed.
+2. The planner joins requests through shared files and equal content. It
+   places the largest connected groups first, breaking ties by digest.
+   It chooses the first part with room for both the unique bytes and the
+   expanded logical bytes. This is deterministic, without an optimality
+   guarantee. The default cap is 32 parts. Set a lower `max_parts` when
+   other files share the receipt. A component that cannot fit or a plan
+   that needs more parts raises `ValueError` before any source read.
+3. Set `part_bytes` for unique payloads after reserving space for encoding
+   overhead. Set `expanded_bytes` for the sum of all logical lengths,
+   counting each alias. Both must be positive integers up to 512 MiB.
+   The planner defaults to 128 MiB expanded. A default reader allows
+   64 MiB. Choose compatible limits explicitly. Check the final encoded
+   size, host memory, available storage and transport ceiling separately.
+   A combined read of several requests must fit the aggregate read limit.
+4. For each part, `collect(read)` calls the trusted callback on every
+   `Source`. It returns a digest-to-bytes dictionary in digest order only
+   after verifying every immutable buffer. Missing inputs, late failures
+   and changed aliases stop the operation. Discard any incomplete output.
+   The callback owns safe opening, bounded reads and origin checks.
+5. Encode the verified blocks into **new** files using the host's format.
+   Use `part.artifacts(stored_path)` for the logical bindings. Seal the
+   paths, roles, lengths, digests, member order and format together with
+   the resulting receipt identity in a separately trusted map. Supply its
+   bindings and a matching bounded decoder to `VerifiedReader`. The reader
+   verifies the stored object and every logical member before returning
+   data in the requested order.
+
+The [working example](../tools/evaluate_layout.py) uses length-delimited
+blocks with an in-memory map. A production host must keep the trusted map
+for future readers. Never infer identities from filenames or digests
+alone. The planner performs no I/O. Keep existing receipts, vaults,
+permissions and clients intact. Roll back by selecting the earlier
+receipt and mapping together.
 
 ## Acceptance and rollback
 

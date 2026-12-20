@@ -4,7 +4,7 @@ import hashlib
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from runkeep_nas.client import Client
 from runkeep_nas.retrieval import Artifact, VerifiedReader
@@ -336,6 +336,49 @@ class RetrievalTests(unittest.TestCase):
         with self.packed(split, artifacts=members, cache_bytes=3) as r:
             self.assertEqual(r.read("first"), r.read("last"))
             self.assertEqual((r.loads, r.hits, r.cached_bytes), (2, 0, 0))
+
+    def test_one_digest_per_immutable_buffer_per_decode(self):
+        members = [Artifact(k, "view", 2, sha(b"cd"), "more") for k in ("one", "two", "three")]
+
+        def decode(obj, raw):
+            data = raw[:2]
+            yield "one", data
+            yield "two", data
+            yield "three", bytes(bytearray(data))
+
+        with self.packed(decode, artifacts=members, cache_bytes=0) as reader:
+            with patch("hashlib.sha256", wraps=hashlib.sha256) as digest:
+                for name in ("one", "two"):
+                    self.assertEqual(reader.read(name), b"cd")
+            self.assertEqual([c.args[0] for c in digest.call_args_list], [b"cde", b"cd", b"cd"] * 2)
+
+    def test_shared_buffer_does_not_mask_an_invalid_sibling(self):
+        for size, fingerprint in ((3, sha(b"xde")), (2, sha(b"cde"))):
+            members = [
+                Artifact("first", "detail", 3, sha(b"cde"), "more"),
+                Artifact("second", "preview", size, fingerprint, "more"),
+            ]
+            with self.packed(
+                lambda obj, raw: [("first", raw), ("second", raw)], artifacts=members
+            ) as reader:
+                with self.assertRaises(ValueError):
+                    reader.read("first")
+                self.assertEqual((reader.loads, reader.cached_bytes), (0, 0))
+
+    def test_cached_path_requires_an_exact_plain_string(self):
+        class Alias(str):
+            def __hash__(self):
+                return hash("more")
+
+            def __eq__(self, other):
+                return True
+
+        for bad in (Alias("elsewhere"), "MORE", "../more", 42, [], None):
+            with self.reader() as reader:
+                reader.read("more")
+                with self.assertRaises(ValueError):
+                    reader.read(bad)
+                self.assertEqual(reader.cached_bytes, 0)
 
     def test_invalid_options(self):
         for kw in (

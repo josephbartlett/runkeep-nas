@@ -1,6 +1,7 @@
 """Optional components are tested without downloads or a running service."""
 
 import base64
+import hashlib
 import importlib.util
 import io
 import json
@@ -17,6 +18,86 @@ from examples.shift import PROFILE as SHIFT
 from examples.shift import archive
 from runkeep_nas.client import Client
 from runkeep_nas.store import initialize
+
+
+@unittest.skipUnless(importlib.util.find_spec("PIL"), "Install the previews extra")
+class ReplayTests(unittest.TestCase):
+    def test_pixel_digest_matches_independent_rgba_conversions(self):
+        from PIL import Image
+
+        from runkeep_nas.replay import png_pixels
+
+        for mode in ("1", "L", "P", "LA", "RGB", "RGBA", "I;16", "RGB-key"):
+            with self.subTest(mode=mode):
+                with Image.new(mode.split("-")[0], (17, 13)) as im:
+                    if mode == "P":
+                        im.putpalette([n % 256 for n in range(768)])
+                        im.info["transparency"] = 0
+                    if mode == "RGB-key":
+                        im.info["transparency"] = (0, 0, 0)
+                    bands = len(im.getbands())
+                    im.putpixel((0, 0), tuple(range(1, bands + 1)) if bands > 1 else 1)
+                    raw = io.BytesIO()
+                    im.save(raw, format="PNG")
+                with Image.open(io.BytesIO(raw.getvalue())) as check:
+                    digest = hashlib.sha256(check.convert("RGBA").tobytes()).hexdigest()
+                self.assertEqual(png_pixels(raw.getvalue()), (17, 13, digest))
+
+    def test_pixel_digest_refuses_invalid_input_and_oversized_dimensions(self):
+        from PIL import Image
+
+        from runkeep_nas.replay import png_pixels
+
+        with Image.new("RGB", (1, 1)) as im:
+            raw = io.BytesIO()
+            im.save(raw, format="PNG")
+            wrong = io.BytesIO()
+            im.save(wrong, format="JPEG")
+        with Image.new("L", (10001, 1)) as wide:
+            oversized = io.BytesIO()
+            wide.save(oversized, format="PNG")
+        for bad in (
+            raw.getvalue()[:32],
+            bytearray(raw.getvalue()),
+            wrong.getvalue(),
+            oversized.getvalue(),
+            b"",
+            "local.png",
+        ):
+            with self.assertRaises(ValueError):
+                png_pixels(bad)
+
+    def test_same_pixels_cannot_substitute_for_a_verified_file(self):
+        from PIL import Image, PngImagePlugin
+
+        from runkeep_nas.replay import png_pixels
+
+        a, b = io.BytesIO(), io.BytesIO()
+        comment = PngImagePlugin.PngInfo()
+        comment.add_text("description", "second copy")
+        with Image.new("RGB", (3, 2), (5, 10, 15)) as im:
+            im.save(a, format="PNG")
+            im.save(b, format="PNG", pnginfo=comment)
+        self.assertNotEqual(a.getvalue(), b.getvalue())
+        self.assertEqual(png_pixels(a.getvalue()), png_pixels(b.getvalue()))
+
+    def test_reject_animation_and_permissive_decoder(self):
+        from unittest.mock import patch
+
+        from PIL import Image, ImageFile
+
+        from runkeep_nas.replay import png_pixels
+
+        still, sequence = io.BytesIO(), io.BytesIO()
+        with Image.new("RGB", (5, 3), "red") as first, Image.new("RGB", (5, 3), "blue") as last:
+            first.save(still, format="PNG")
+            first.save(sequence, format="PNG", save_all=True, append_images=[last])
+        with self.assertRaisesRegex(ValueError, "one bounded PNG"):
+            png_pixels(sequence.getvalue())
+        with patch.object(ImageFile, "LOAD_TRUNCATED_IMAGES", True):
+            with self.assertRaisesRegex(ValueError, "Strict"):
+                png_pixels(still.getvalue())
+        self.assertEqual(png_pixels(still.getvalue())[:2], (5, 3))
 
 
 class IntegrationTests(unittest.IsolatedAsyncioTestCase):

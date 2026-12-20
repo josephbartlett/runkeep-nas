@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.4.0-rc.1 · Release candidate
+
+- [Compare decoded PNGs](docs/retrieval.md#check-decoded-pngs-during-replay)
+  from verified bytes using the optional preview dependency. RGB and RGBA
+  inputs without a transparency key avoid a separate converted image.
+
+- [Plan parts for frequent requests](docs/retrieval.md#plan-new-packs-around-the-way-people-read-them)
+  with the optional Python producer API. Overlapping requests stay together.
+  Every input is verified before sharing its bytes. Existing archives,
+  receipts and reader defaults stay unchanged.
+
+- The Python reader validates portable paths at registration and uses exact
+  string lookups during reads. Pass plain strings for artifact names.
+  The reader still checks expectations and byte limits on every cache hit.
+- Packed aliases can share digest work within a single decode when the
+  decoder returns the same immutable buffer. A conflicting size or digest
+  rejects the entire group. Separate buffers and later loads are verified
+  independently. Receipts and stored objects need no migration.
+- [Measure retrieval](docs/retrieval.md#measure-retrieval) with generated data.
+
 ## 0.3.0 · 2026-12-18
 
 - [Verified retrieval](docs/retrieval.md) adds an opt-in Python reader for
