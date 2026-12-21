@@ -7,7 +7,7 @@ recording goes with it, and can you still get both back? Runkeep stores finished
 files with their run, producer, revision and source links. Separate runs can share
 one copy of the same bytes. A restore checks the file against its SHA-256 digest.
 
-**[MIT](LICENSE) · v0.4.0-rc.1 · Python 3.11+ · SQLite**
+**[MIT](LICENSE) · v0.4.0 · Python 3.11+ · SQLite**
 
 Runkeep now supports [on-demand reads](docs/on-demand.md). A reader
 can open a log and its timing file together, even after both originals have
@@ -23,7 +23,7 @@ includes no device image, deployment scripts or hardware certification.
 selected files and test the application that uses them. Runkeep can preview
 an offload. It never deletes your originals.
 
-**Try the v0.4.0 release candidate** · [Read verified bytes on demand](docs/retrieval.md)
+**New in v0.4.0** · [Read verified bytes on demand](docs/retrieval.md)
 or [plan new packs](docs/retrieval.md#plan-new-packs-around-the-way-people-read-them)
 so files that you usually request together fit in one part. Existing packs
 need no migration. Run `python -B examples/verified_retrieval.py` and

@@ -1,6 +1,6 @@
 # Read verified bytes on demand
 
-**v0.4.0-rc.1** / Verified reads since v0.3.0 / Python 3.11+
+**v0.4.0** / Verified reads since v0.3.0 / Python 3.11+
 
 A dashboard needs one log from a completed test. A notebook needs two channels
 from a packed measurement. A viewer needs a frame at a known time. Each can ask
@@ -199,7 +199,7 @@ alternates the order over eight rounds and compares every result. It
 excludes archive access and rendering. Use the full application replay
 to decide whether a workflow is faster.
 
-### Development changes for v0.4.0
+### Verification in v0.4.0
 
 Path validation and group size calculation happen when the reader opens.
 Pass exact, plain Python strings. Each lookup still checks the catalog,

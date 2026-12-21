@@ -51,7 +51,7 @@ bytes from ordinary receipts and host-mapped packages without a staging director
 Keep private project bindings and deployment decisions with the host. Ship
 only after separate release review. Existing file-based readers remain supported.
 
-## v0.4.0 · Retrieval performance · Release candidate
+## v0.4.0 · Retrieval performance
 
 Keep the same receipt and storage formats. Measure time to first verified
 result separately from repeated reads during one bounded operation.

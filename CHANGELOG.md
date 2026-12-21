@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 0.4.0-rc.1 · Release candidate
+## 0.4.0
 
 - [Compare decoded PNGs](docs/retrieval.md#check-decoded-pngs-during-replay)
   from verified bytes using the optional preview dependency. RGB and RGBA
