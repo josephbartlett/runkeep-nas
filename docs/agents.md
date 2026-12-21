@@ -149,7 +149,7 @@ transports. Never infer success from an empty output stream.
 
 ## Retrieve bytes automatically
 
-Runkeep v0.3.0 provides a [Python reader](retrieval.md) for a host that
+Since v0.3.0, Runkeep provides a [Python reader](retrieval.md) for a host that
 approves one receipt and provider. Enable it only in that operation.
 
 1. Get the approved receipt, separate SHA-256 pin, vault ID, exact project,
@@ -167,6 +167,25 @@ approves one receipt and provider. Enable it only in that operation.
    returned byte count, verified digest, cache loads and hits, result and
    cleanup status privately. Never log payloads or credentials. A cache hit
    provides no evidence that the provider is currently online.
+
+For a new [packed run](retrieval.md#plan-new-packs-around-the-way-people-read-them),
+derive requests from approved logical paths. Specify unique and expanded
+budgets, account for envelope bytes and keep both roles for equal content.
+Refuse incomplete coverage. Verify all source aliases through `Part.collect`,
+seal a separate host mapping, and reopen the new receipt in a fresh process.
+Compare cold and full-run outputs against the trusted baseline. Never rewrite
+existing objects or drop a check to improve timing.
+
+For performance work, run the [generated benchmark](retrieval.md#measure-retrieval)
+before testing any approved integration. Time fresh operations separately from
+cache hits. Preserve the order, roles and hashes of every output, including
+equal-content siblings. Report skipped checks, peak cache, provider calls and
+the remaining cache after close. Leave provider and fallback policies unchanged.
+
+During full replay, record CPU time and elapsed time for each variant.
+Report resource pauses and changes to scheduling. For [PNG checks](retrieval.md#check-decoded-pngs-during-replay),
+compare each role independently against trusted dimensions and a pixel digest.
+Never use a matching raster to waive a missing or changed file.
 
 The reader has no automatic source deletion, device unlock or publishing step.
 Use [the synthetic example](../examples/verified_retrieval.py) for development.

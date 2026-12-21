@@ -57,6 +57,14 @@ links to an unused destination. Keep a separate backup even when the audit is cl
 | Offline catalog | [Exporter](../runkeep_nas/report.py) · [HTML template](../runkeep_nas/explorer.html) | [Report test](../tests/test_archive.py) checks escaping and default privacy |
 | Contribution checks | [Repository guard](../tools/repo_guard.py) · [CI](../.github/workflows/checks.yml) | [Guard tests](../tests/test_repo_guard.py) use disposable Git repositories |
 
+## Plan a new layout
+
+[The producer planner](../runkeep_nas/packing.py) takes trusted logical
+sources and request groups. It computes connected components, then bins
+them under physical payload and expanded byte limits. [Planner tests](../tests/test_packing.py)
+exercise alias verification and refusal. [Round trips](../tests/test_retrieval_layout.py)
+cover actual vault reads with the standard receipt and reader.
+
 ## Verified retrieval in memory
 
 [VerifiedReader](../runkeep_nas/retrieval.py) validates one receipt with the
@@ -65,6 +73,10 @@ preflights the whole selection, verifies the stored bytes and checks every
 decoded member before caching a group. The host owns the scope, trusted
 mapping, credentials, decoding policy and interpretation. State is local to
 the reader. See [the contract](retrieval.md) and [failure tests](../tests/test_retrieval.py).
+
+An optional [PNG consumer](../runkeep_nas/replay.py) computes a pixel digest
+from verified bytes. It never opens a source path or shares decoded state
+between calls. The host supplies the independent expected result.
 
 ## Trust boundaries
 

@@ -109,6 +109,11 @@ class VerifiedReader:
             "Unexpected project, run or vault",
         )
         self._objects, self._groups, self._files = _catalog(entries, artifacts)
+        # Count every logical alias, including on a cache hit. Catalogs are
+        # immutable for this operation, so this work is independent of reads.
+        self._expanded = {
+            key: sum(a.size for a in group.values()) for key, group in self._groups.items()
+        }
         self._connect, self._fetch, self._unpack = connect, fetch, unpack
         self._vault_id = vault_id
         self._client = None
@@ -146,21 +151,33 @@ class VerifiedReader:
         raw = self._raw(obj)
         if self._unpack is None:
             values = {path: raw}
+            size = len(raw)
         else:
             values = {}
+            buffers = {}
+            size = 0
             # Run the decoder through its final checks, even after the last expected file.
             for key, data in self._unpack(obj, raw):
                 require(
                     type(key) is str and key in group and key not in values,
                     "Unexpected or duplicate artifact",
                 )
-                _verify(group[key], data)
+                # values keeps every exact bytes object alive until decoding
+                # ends. Equal but separately allocated buffers never share proof.
+                item = group[key]
+                previous = buffers.get(id(data))
+                if previous is None:
+                    _verify(item, data)
+                    buffers[id(data)] = item
+                    size += len(data)
+                else:
+                    require(
+                        item.size == previous.size and item.sha256 == previous.sha256,
+                        "Evidence length or SHA-256 mismatch",
+                    )
                 values[key] = data
             require(values.keys() == group.keys(), "Incomplete object")
         require(not self._closed, "Reader closed during retrieval")
-        # Aliases may share one immutable buffer within this verified group.
-        # Preserve every path and charge distinct allocations even for equal bytes.
-        size = sum({id(data): len(data) for data in values.values()}.values())
         if self._budget and size <= self._budget:
             while self._cache and self._used + size > self._budget:
                 _, (_, released) = self._cache.popitem(last=False)
@@ -173,13 +190,34 @@ class VerifiedReader:
 
     def read(self, path, *, sha256=None, role=None, record_id=None):
         """Resolve an exact logical path. Optional expectations apply even on cache hits."""
-        return self._read([path], sha256, role, record_id)[0]
+        require(not self._closed, "Reader closed")
+        try:
+            require(not self._busy, "Recursive read")
+            self._busy = True
+            # Every catalog path already passed portable name and alias checks.
+            # Only an exact plain string may select one of those entries.
+            require(type(path) is str and path in self._files, "Unknown artifact path")
+            a = self._files[path]
+            obj = self._objects[a.stored_path]
+            require(
+                (sha256 is None or sha256 == a.sha256)
+                and (role is None or role == a.role)
+                and (record_id is None or record_id == obj.record_id),
+                "Artifact binding mismatch",
+            )
+            require(
+                max(a.size, obj.size, self._expanded[obj.path]) <= self._limit,
+                "Selection exceeds the read limit",
+            )
+            return self._load(obj.path)[path]
+        except BaseException:
+            self.close()
+            raise
+        finally:
+            self._busy = False
 
     def read_many(self, names):
         """Preflight a selection and return all immutable payloads in request order."""
-        return self._read(names, None, None, None)
-
-    def _read(self, names, sha256, role, record_id):
         require(not self._closed, "Reader closed")
         try:
             require(not self._busy, "Recursive read")
@@ -190,23 +228,20 @@ class VerifiedReader:
             )
             chosen = {}
             total = 0
-            ordered = paths(names)
+            ordered = tuple(names)
+            seen = set()
             for name in ordered:
-                require(name in self._files, "Unknown artifact path")
+                require(type(name) is str and name in self._files, "Unknown artifact path")
+                require(name not in seen, "Repeated or ambiguous path")
+                seen.add(name)
                 a = self._files[name]
                 obj = self._objects[a.stored_path]
-                require(
-                    (sha256 is None or sha256 == a.sha256)
-                    and (role is None or role == a.role)
-                    and (record_id is None or record_id == obj.record_id),
-                    "Artifact binding mismatch",
-                )
                 total += a.size
                 chosen.setdefault(obj.path, []).append(name)
             require(
                 total <= self._limit
                 and sum(self._objects[p].size for p in chosen) <= self._limit
-                and sum(a.size for p in chosen for a in self._groups[p].values()) <= self._limit,
+                and sum(self._expanded[p] for p in chosen) <= self._limit,
                 "Selection exceeds the read limit",
             )
             result = {}

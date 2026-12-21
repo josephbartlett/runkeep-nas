@@ -45,6 +45,8 @@ python -B examples/completed_run.py
 python -B examples/on_demand.py
 python -B examples/audio_pair.py
 python -B examples/verified_retrieval.py
+python -B tools/evaluate_retrieval.py
+python -B tools/evaluate_layout.py
 ruff check .
 ruff format --check .
 python -I -B tools/repo_guard.py worktree

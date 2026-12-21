@@ -51,6 +51,22 @@ bytes from ordinary receipts and host-mapped packages without a staging director
 Keep private project bindings and deployment decisions with the host. Ship
 only after separate release review. Existing file-based readers remain supported.
 
+## v0.4.0 · Retrieval performance
+
+Keep the same receipt and storage formats. Measure time to first verified
+result separately from repeated reads during one bounded operation.
+
+| Target | Check |
+| --- | --- |
+| Keep related files in one part on new runs | [Compare layouts](tools/evaluate_layout.py) using fresh readers, shared inputs and verified aliases |
+| Reduce repeated work on large groups | [Benchmark](tools/evaluate_retrieval.py) setup, cold verification and warm reads against the previous release |
+| Preserve verification on faster paths | [Exercise](tests/test_retrieval.py) distinct identities, wrong roles, damaged siblings, late errors and cache release |
+| Compare decoded images | [Check PNG replay](tools/evaluate_replay.py) against reference RGBA pixels with the optional previews dependency |
+| Verify the actual application | Match its ordered results and output digests, record memory and provider calls, then test rollback |
+
+Keep private application measurements separate from reusable fixtures. Review
+platform results, compatibility and release approval before shipping.
+
 ## Further software priorities
 
 1. Make it easier to explain why a file must stay local. Show which receipt,
